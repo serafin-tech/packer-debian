@@ -1,0 +1,16 @@
+{
+  "name": "serafin-tech/debian12",
+  "versions": [
+    {
+      "version": "12.YYYYMMDD-HHmm",
+      "providers": [
+        {
+          "name": "virtualbox",
+          "url": "file:///PATH/TO/BOX/FILE/debian.box",
+          "checksum_type": "sha256",
+          "checksum": "checksum"
+        }
+      ]
+    }
+  ]
+}
