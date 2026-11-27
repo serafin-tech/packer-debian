@@ -12,10 +12,10 @@ packer {
 }
 
 source "virtualbox-iso" "debian" {
-  iso_url          = "debian.iso/debian-13.4.0-amd64-netinst.iso"
-  iso_checksum     = "sha256:0b813535dd76f2ea96eff908c65e8521512c92a0631fd41c95756ffd7d4896dc"
-  ssh_username     = "root" # Preseed user
-  ssh_password     = "password"
+  iso_url          = "debian.iso.dir/debian-13.8.0-amd64-netinst.iso"
+  iso_checksum     = "sha256:3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
+  ssh_username     = "vagrant"
+  ssh_password     = "vagrant"
   ssh_timeout      = "20m"
   shutdown_command = "sudo shutdown -P now"
   vm_name          = "debian-vagrant"
@@ -24,12 +24,19 @@ source "virtualbox-iso" "debian" {
   disk_size        = 10000
   format           = "ova"
   guest_os_type    = "Debian_64"
-  http_directory   = "http" # For preseed.cfg
+  vboxmanage = [
+    ["modifyvm", "{{.Name}}", "--nic1", "nat"],
+    ["modifyvm", "{{.Name}}", "--nictype1", "82540EM"]
+  ]
+  http_directory   = "http"
+  cd_files         = ["http/cloud-init/meta-data", "http/cloud-init/user-data"]
+  cd_label         = "cidata"
   boot_wait        = "5s"
   boot_command = [
     "<esc><wait>",
     "install ",
     "auto=true priority=critical ",
+    "net.ifnames=0 biosdevname=0 ",
     "url=http://{{ .HTTPIP }}:{{ .HTTPPort }}/preseed.cfg ",
     "netcfg/get_hostname=debian-vagrant netcfg/get_domain=testing.local",
     "<enter><wait>"
@@ -41,17 +48,10 @@ build {
 
   provisioner "shell" {
     inline = [
-      "apt-get update",
-      "apt-get install -y sudo openssh-server",
-      "useradd -m -U vagrant || true",
-      "echo vagrant:vagrant | chpasswd",
-      "usermod -aG sudo vagrant",
-      "echo \"%sudo   ALL=(ALL:ALL) NOPASSWD: ALL\" | sudo tee /etc/sudoers.d/sudo_nopasswd",
-      "mkdir -p /home/vagrant/.ssh",
-      "echo \"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtp+8GCer1Dmi/cp8tbnhYZNfIoi2kxDLp153DltFX7\" > /home/vagrant/.ssh/authorized_keys",
-      "chmod 0700 /home/vagrant/.ssh",
-      "chmod 0600 /home/vagrant/.ssh/authorized_keys",
-      "chown -R vagrant:vagrant /home/vagrant/.ssh"
+      "sudo cloud-init status --wait",
+      "cloud-init query --all >/dev/null",
+      "sudo apt-get clean",
+      "sudo rm -rf /var/lib/apt/lists/*"
     ]
   }
 

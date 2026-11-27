@@ -1,0 +1,36 @@
+#cloud-config
+
+hostname: debian-vagrant
+fqdn: debian-vagrant.testing.local
+prefer_fqdn_over_hostname: false
+manage_etc_hosts: true
+
+users:
+  - name: vagrant
+    gecos: Vagrant
+    groups: [sudo]
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtp+8GCer1Dmi/cp8tbnhYZNfIoi2kxDLp153DltFX7
+
+chpasswd:
+  expire: false
+  users:
+    - name: vagrant
+      password: vagrant
+      type: text
+
+ssh_pwauth: true
+disable_root: true
+
+packages:
+  - sudo
+  - openssh-server
+  - curl
+  - wget
+  - vim
+
+package_update: true
+package_upgrade: false

@@ -1,6 +1,12 @@
 #!/bin/bash
 
-set -ex
+set -euo pipefail
+
+cleanup() {
+  rm -f debian.box.json debian.box.1.json
+}
+
+trap cleanup EXIT
 
 packer init .
 
@@ -8,9 +14,9 @@ packer validate debian.pkr.hcl
 
 PACKER_LOG=1 PACKER_LOG_PATH=packer.log packer build debian.pkr.hcl
 
-CHKSUM=$(sha256sum debian.box | cut -f 1 -d ' ')
+CHKSUM=$(sha256sum debian.box | awk '{print $1}')
 VERSION=$(date +13.%Y%m%d-%H%M)
-BOXURL=$(printf "file://%s/debian.box" $(pwd))
+BOXURL=$(printf "file://%s/debian.box" "$(pwd)")
 
 jq --arg checksum "$CHKSUM" '.versions[0].providers[0].checksum = $checksum' debian.box.template.json > debian.box.json
 
@@ -22,7 +28,7 @@ mv debian.box.1.json debian.box.json
 
 cat debian.box.json | jq
 
-vagrant box add debian.box.json
+vagrant box add --force debian.box.json
 
-rm -v debian.box debian.box.json
+rm -v debian.box
 
